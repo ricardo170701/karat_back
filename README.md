@@ -1,8 +1,19 @@
 # Karat API
 
-API desarrollada con FastAPI para el proyecto Karat.
+API desarrollada con FastAPI para el proyecto Karat. Sistema de gestión de empresas, usuarios y planes de suscripción con autenticación JWT.
 
-## Instalación
+## 🚀 Características
+
+- ✅ Autenticación JWT completa
+- ✅ Sistema de roles (Owner, Admin, Employee)
+- ✅ CRUD de Usuarios, Empresas y Planes de Suscripción
+- ✅ Protección de rutas por permisos
+- ✅ Validaciones y manejo de errores
+- ✅ Base de datos SQLite (migrable a PostgreSQL)
+- ✅ Migraciones con Alembic
+- ✅ Documentación interactiva con Swagger
+
+## 📦 Instalación
 
 1. Crear un entorno virtual:
 
@@ -26,7 +37,16 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Ejecución
+4. Configurar variables de entorno (opcional):
+
+```bash
+# Crear archivo .env en la raíz del proyecto
+DATABASE_URL=sqlite:///./karat.db
+SECRET_KEY=tu_clave_secreta_aqui
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+```
+
+## 🏃 Ejecución
 
 Para ejecutar el servidor de desarrollo:
 
@@ -36,13 +56,131 @@ uvicorn main:app --reload
 
 La API estará disponible en: http://localhost:8000
 
-## Documentación
+## 📚 Documentación
 
-- Documentación interactiva (Swagger): http://localhost:8000/docs
-- Documentación alternativa (ReDoc): http://localhost:8000/redoc
+- **Documentación interactiva (Swagger):** http://localhost:8000/docs
+- **Documentación alternativa (ReDoc):** http://localhost:8000/redoc
+- **Documentación de Autenticación:** Ver archivo `AUTH_DOCUMENTATION.md`
 
-## Endpoints
+## 🔐 Autenticación
 
-- `GET /` - Mensaje de bienvenida
-- `GET /health` - Verificación de salud del servicio
-- `GET /items/{item_id}` - Ejemplo de endpoint con parámetros
+### Registro de Usuario
+
+```bash
+curl -X POST "http://localhost:8000/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "johndoe",
+    "email": "john@example.com",
+    "nombre": "John",
+    "apellido": "Doe",
+    "password": "securePassword123"
+  }'
+```
+
+### Inicio de Sesión
+
+```bash
+curl -X POST "http://localhost:8000/auth/login" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "username=johndoe&password=securePassword123"
+```
+
+### Usar el Token
+
+```bash
+curl -X GET "http://localhost:8000/auth/me" \
+  -H "Authorization: Bearer <tu_token_aqui>"
+```
+
+## 📋 Endpoints Principales
+
+### Autenticación
+
+- `POST /auth/register` - Registrar nuevo usuario
+- `POST /auth/login` - Iniciar sesión (obtener token JWT)
+- `GET /auth/me` - Obtener usuario actual (requiere autenticación)
+
+### Usuarios
+
+- `POST /users/` - Crear usuario (Admin/Owner) 🔒
+- `GET /users/` - Listar usuarios 🔒
+- `GET /users/{user_id}` - Obtener usuario 🔒
+- `PUT /users/{user_id}` - Actualizar usuario 🔒
+- `DELETE /users/{user_id}` - Eliminar usuario (Admin/Owner) 🔒
+
+### Empresas
+
+- `POST /companies/` - Crear empresa 🔒
+- `GET /companies/` - Listar empresas 🔒
+- `GET /companies/{company_id}` - Obtener empresa con plan y usuarios 🔒
+- `PUT /companies/{company_id}` - Actualizar empresa (Admin/Owner) 🔒
+- `DELETE /companies/{company_id}` - Eliminar empresa (Owner) 🔒
+- `GET /companies/{company_id}/users` - Usuarios de una empresa 🔒
+
+### Planes de Suscripción
+
+- `POST /subscription-plans/` - Crear plan (Admin/Owner) 🔒
+- `GET /subscription-plans/` - Listar planes
+- `GET /subscription-plans/{plan_id}` - Obtener plan
+- `GET /subscription-plans/type/{plan_type}` - Obtener plan por tipo
+- `PUT /subscription-plans/{plan_id}` - Actualizar plan (Admin/Owner) 🔒
+- `DELETE /subscription-plans/{plan_id}` - Eliminar plan (Admin/Owner) 🔒
+
+### Características de Planes (Features)
+
+- `POST /subscription-plans/{plan_id}/features` - Agregar característica (Admin/Owner) 🔒
+- `GET /subscription-plans/{plan_id}/features` - Listar características
+- `GET /subscription-plans/{plan_id}/features/{feature_id}` - Obtener característica
+- `PUT /subscription-plans/{plan_id}/features/{feature_id}` - Actualizar característica (Admin/Owner) 🔒
+- `DELETE /subscription-plans/{plan_id}/features/{feature_id}` - Eliminar característica (Admin/Owner) 🔒
+
+### Productos (Catálogo Maestro)
+
+- `POST /products/` - Crear producto base 🔒
+- `GET /products/` - Listar catálogo de productos
+- `GET /products/{product_id}` - Obtener producto
+- `PUT /products/{product_id}` - Actualizar producto 🔒
+- `DELETE /products/{product_id}` - Eliminar producto (Admin/Owner) 🔒
+
+### Productos por Empresa
+
+- `POST /companies/{company_id}/products` - Agregar producto a empresa 🔒
+- `GET /companies/{company_id}/products` - Listar productos de empresa 🔒
+- `GET /companies/{company_id}/products/{company_product_id}` - Obtener producto específico 🔒
+- `PUT /companies/{company_id}/products/{company_product_id}` - Actualizar producto 🔒
+- `PATCH /companies/{company_id}/products/{company_product_id}/stock` - Actualizar stock 🔒
+- `DELETE /companies/{company_id}/products/{company_product_id}` - Eliminar producto de empresa 🔒
+- `GET /companies/{company_id}/products/alerts/low-stock` - Productos con stock bajo 🔒
+
+🔒 = Requiere autenticación
+
+## 🎭 Roles de Usuario
+
+- **EMPLOYEE** - Usuario básico (rol por defecto)
+- **ADMIN** - Puede gestionar usuarios, empresas y planes
+- **OWNER** - Permisos completos, puede eliminar empresas
+
+## 🗄️ Estructura de la Base de Datos
+
+- **users** - Usuarios del sistema
+- **companies** - Empresas registradas
+- **subscription_plans** - Planes de suscripción (FREE, ESENCIAL, PRO)
+- **plan_features** - Características de cada plan
+
+## 🛠️ Tecnologías
+
+- **FastAPI** - Framework web
+- **SQLAlchemy** - ORM
+- **Alembic** - Migraciones de base de datos
+- **Pydantic** - Validación de datos
+- **JWT** - Autenticación con tokens
+- **Passlib + Bcrypt** - Hash de contraseñas
+- **SQLite/PostgreSQL** - Base de datos
+
+## 📝 Notas
+
+- La SECRET_KEY en `config.py` debe cambiarse en producción
+- Los tokens JWT expiran en 30 minutos (configurable)
+- Las contraseñas se almacenan hasheadas con bcrypt
+- CORS está configurado para permitir todos los orígenes en desarrollo

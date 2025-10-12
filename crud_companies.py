@@ -160,6 +160,11 @@ def get_plan_features(db: Session, plan_id: int) -> List[PlanFeature]:
     return db.query(PlanFeature).filter(PlanFeature.plan_id == plan_id).all()
 
 
+def get_plan_feature(db: Session, feature_id: int) -> Optional[PlanFeature]:
+    """Obtener una característica específica por ID"""
+    return db.query(PlanFeature).filter(PlanFeature.id == feature_id).first()
+
+
 def create_plan_feature(
     db: Session, plan_id: int, feature: PlanFeatureCreate
 ) -> PlanFeature:
@@ -175,3 +180,27 @@ def create_plan_feature(
     db.commit()
     db.refresh(db_feature)
     return db_feature
+
+
+def update_plan_feature(
+    db: Session, feature_id: int, feature_update: PlanFeatureCreate
+) -> Optional[PlanFeature]:
+    """Actualizar una característica existente de un plan"""
+    db_feature = db.query(PlanFeature).filter(PlanFeature.id == feature_id).first()
+    if db_feature:
+        update_data = feature_update.dict(exclude_unset=True)
+        for field, value in update_data.items():
+            setattr(db_feature, field, value)
+        db.commit()
+        db.refresh(db_feature)
+    return db_feature
+
+
+def delete_plan_feature(db: Session, feature_id: int) -> bool:
+    """Eliminar una característica de un plan"""
+    db_feature = db.query(PlanFeature).filter(PlanFeature.id == feature_id).first()
+    if db_feature:
+        db.delete(db_feature)
+        db.commit()
+        return True
+    return False

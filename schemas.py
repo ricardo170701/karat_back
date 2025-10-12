@@ -3,6 +3,39 @@ from datetime import datetime
 from typing import Optional, List
 from models import UserRole, PlanType
 
+# ========== ESQUEMAS DE AUTENTICACIÓN ==========
+
+
+class UserLogin(BaseModel):
+    """Esquema para login de usuario"""
+
+    username: str
+    password: str
+
+
+class Token(BaseModel):
+    """Esquema para respuesta de token JWT"""
+
+    access_token: str
+    token_type: str
+
+
+class TokenData(BaseModel):
+    """Esquema para datos decodificados del token"""
+
+    username: Optional[str] = None
+
+
+class UserRegister(BaseModel):
+    """Esquema para registro de nuevo usuario"""
+
+    username: str
+    email: EmailStr
+    nombre: str
+    apellido: str
+    password: str
+
+
 # ========== ESQUEMAS DE USUARIO ==========
 
 
@@ -142,6 +175,103 @@ class CompanyResponse(CompanyBase):
 class CompanyWithPlanResponse(CompanyResponse):
     subscription_plan: SubscriptionPlanResponse
     users: List[UserResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE PRODUCTOS ==========
+
+
+class ProductBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    category: Optional[str] = None
+    unit: str = "unidad"
+    barcode: Optional[str] = None
+    image_url: Optional[str] = None
+    is_active: bool = True
+
+
+class ProductCreate(ProductBase):
+    pass
+
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    unit: Optional[str] = None
+    barcode: Optional[str] = None
+    image_url: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class ProductResponse(ProductBase):
+    id: int
+    created_by: Optional[int] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE PRODUCTOS POR EMPRESA ==========
+
+
+class CompanyProductBase(BaseModel):
+    sku: Optional[str] = None
+    price: float = 0.0
+    cost: Optional[float] = None
+    stock: int = 0
+    min_stock: Optional[int] = 0
+    max_stock: Optional[int] = None
+    location: Optional[str] = None
+    notes: Optional[str] = None
+    is_active: bool = True
+
+
+class CompanyProductCreate(CompanyProductBase):
+    product_id: int
+
+
+class CompanyProductUpdate(BaseModel):
+    sku: Optional[str] = None
+    price: Optional[float] = None
+    cost: Optional[float] = None
+    stock: Optional[int] = None
+    min_stock: Optional[int] = None
+    max_stock: Optional[int] = None
+    location: Optional[str] = None
+    notes: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class CompanyProductResponse(CompanyProductBase):
+    id: int
+    product_id: int
+    company_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CompanyProductWithDetails(CompanyProductResponse):
+    """Respuesta con los detalles del producto base"""
+
+    product: ProductResponse
+
+    class Config:
+        from_attributes = True
+
+
+class ProductWithCompanies(ProductResponse):
+    """Respuesta con las empresas que usan este producto"""
+
+    company_products: List[CompanyProductResponse] = []
 
     class Config:
         from_attributes = True
