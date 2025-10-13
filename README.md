@@ -60,7 +60,18 @@ La API estará disponible en: http://localhost:8000
 
 - **Documentación interactiva (Swagger):** http://localhost:8000/docs
 - **Documentación alternativa (ReDoc):** http://localhost:8000/redoc
-- **Documentación de Autenticación:** Ver archivo `AUTH_DOCUMENTATION.md`
+
+### 📁 Documentación Detallada (carpeta `docs/`)
+
+- 🚀 **[Inicio Rápido](docs/QUICKSTART.md)** - Guía rápida para empezar
+- 🔐 **[Autenticación](docs/AUTH_DOCUMENTATION.md)** - Documentación completa de JWT
+- 📋 **[Endpoints de API](docs/API_ENDPOINTS.md)** - Lista completa de endpoints
+- 👥 **[Sistema de Clientes](docs/CUSTOMERS_DOCUMENTATION.md)** - Gestión de clientes
+- 💳 **[Sistema de Ventas](docs/SALES_DOCUMENTATION.md)** - Transacciones y carrito
+- 📊 **[Sistema de Reportes](docs/REPORTS_DOCUMENTATION.md)** - Reportes y estadísticas
+- 🌍 **[Documentos Internacionales](docs/INTERNATIONAL_DOCUMENTS.md)** - Sistema de identificación
+- 🗄️ **[PostgreSQL Setup](docs/POSTGRESQL_SETUP.md)** - Configuración de base de datos
+- ✅ **[System Checklist](docs/SYSTEM_CHECKLIST.md)** - Estado del proyecto (50% completado)
 
 ## 🔐 Autenticación
 
