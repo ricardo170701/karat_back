@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from datetime import datetime
 from typing import Optional, List
-from models import UserRole, PlanType
+from models import UserRole, PlanType, SaleStatus, PaymentMethod
 
 # ========== ESQUEMAS DE AUTENTICACIÓN ==========
 
@@ -275,3 +275,300 @@ class ProductWithCompanies(ProductResponse):
 
     class Config:
         from_attributes = True
+
+
+# ========== ESQUEMAS DE PAÍSES Y TIPOS DE DOCUMENTO ==========
+
+
+class DocumentTypeBase(BaseModel):
+    code: str
+    name: str
+    description: Optional[str] = None
+    format_example: Optional[str] = None
+    is_active: bool = True
+
+
+class DocumentTypeResponse(DocumentTypeBase):
+    id: int
+    country_code: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class CountryBase(BaseModel):
+    code: str
+    name: str
+    phone_code: Optional[str] = None
+    is_active: bool = True
+
+
+class CountryCreate(CountryBase):
+    pass
+
+
+class CountryResponse(CountryBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CountryWithDocumentTypes(CountryResponse):
+    """País con sus tipos de documento"""
+
+    document_types: List[DocumentTypeResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE CLIENTES ==========
+
+
+class CustomerBase(BaseModel):
+    name: str
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
+
+    # Sistema de identificación internacional
+    country_code: Optional[str] = None  # VE, CO, AR, US, MX, etc.
+    document_type_code: Optional[str] = None  # V, E, J, DNI, RUT, CC, etc.
+    document_number: Optional[str] = None  # Solo el número
+
+    # Campo legacy (deprecated)
+    document_id: Optional[str] = None  # DEPRECATED
+
+    address: Optional[str] = None
+    notes: Optional[str] = None
+    is_active: bool = True
+
+
+class CustomerCreate(CustomerBase):
+    pass
+
+
+class CustomerUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = None
+
+    # Sistema de identificación internacional
+    country_code: Optional[str] = None
+    document_type_code: Optional[str] = None
+    document_number: Optional[str] = None
+
+    # Campo legacy (deprecated)
+    document_id: Optional[str] = None
+
+    address: Optional[str] = None
+    notes: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class CustomerResponse(CustomerBase):
+    id: int
+    created_by: Optional[int] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE CLIENTES POR EMPRESA ==========
+
+
+class CompanyCustomerBase(BaseModel):
+    internal_code: Optional[str] = None
+    notes: Optional[str] = None
+    credit_limit: Optional[float] = 0.0
+    discount_percentage: Optional[float] = 0.0
+    is_vip: bool = False
+    is_active: bool = True
+    blocked: bool = False
+    blocked_reason: Optional[str] = None
+
+
+class CompanyCustomerCreate(CompanyCustomerBase):
+    customer_id: int
+
+
+class CompanyCustomerUpdate(BaseModel):
+    internal_code: Optional[str] = None
+    notes: Optional[str] = None
+    credit_limit: Optional[float] = None
+    discount_percentage: Optional[float] = None
+    is_vip: Optional[bool] = None
+    is_active: Optional[bool] = None
+    blocked: Optional[bool] = None
+    blocked_reason: Optional[str] = None
+
+
+class CompanyCustomerResponse(CompanyCustomerBase):
+    id: int
+    customer_id: int
+    company_id: int
+    first_purchase_date: Optional[datetime] = None
+    last_purchase_date: Optional[datetime] = None
+    total_purchases: int
+    total_spent: float
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CompanyCustomerWithDetails(CompanyCustomerResponse):
+    """Respuesta con los detalles del cliente base"""
+
+    customer: CustomerResponse
+
+    class Config:
+        from_attributes = True
+
+
+class CustomerWithCompanies(CustomerResponse):
+    """Respuesta con las empresas donde este cliente ha comprado"""
+
+    company_customers: List[CompanyCustomerResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE ITEMS DE VENTA ==========
+
+
+class SaleItemBase(BaseModel):
+    company_product_id: int
+    quantity: int = 1
+    unit_price: float
+    discount: float = 0.0
+    notes: Optional[str] = None
+
+
+class SaleItemCreate(SaleItemBase):
+    pass
+
+
+class SaleItemUpdate(BaseModel):
+    quantity: Optional[int] = None
+    unit_price: Optional[float] = None
+    discount: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class SaleItemResponse(SaleItemBase):
+    id: int
+    sale_id: int
+    subtotal: float
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class SaleItemWithProductDetails(SaleItemResponse):
+    """Item de venta con detalles del producto"""
+
+    company_product: "CompanyProductWithDetails"
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS DE VENTAS ==========
+
+
+class SaleBase(BaseModel):
+    customer_id: Optional[int] = None
+    sale_number: Optional[str] = None
+    payment_method: PaymentMethod = PaymentMethod.EFECTIVO
+    notes: Optional[str] = None
+
+
+class SaleCreate(SaleBase):
+    """Crear nueva venta (carrito vacío)"""
+
+    pass
+
+
+class SaleUpdate(BaseModel):
+    """Actualizar información general de la venta"""
+
+    customer_id: Optional[int] = None
+    sale_number: Optional[str] = None
+    payment_method: Optional[PaymentMethod] = None
+    tax: Optional[float] = None
+    discount: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class SaleResponse(SaleBase):
+    id: int
+    company_id: int
+    cashier_id: int
+    sale_date: datetime
+    subtotal: float
+    tax: float
+    discount: float
+    total: float
+    status: SaleStatus
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class SaleWithItems(SaleResponse):
+    """Venta con sus items"""
+
+    items: List[SaleItemResponse] = []
+
+    class Config:
+        from_attributes = True
+
+
+class SaleWithFullDetails(SaleResponse):
+    """Venta con items y detalles completos de productos"""
+
+    items: List[SaleItemWithProductDetails] = []
+    customer: Optional[CustomerResponse] = None
+    cashier: Optional[UserResponse] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ========== ESQUEMAS PARA OPERACIONES ESPECIALES ==========
+
+
+class AddItemToSale(BaseModel):
+    """Agregar item a una venta (carrito)"""
+
+    company_product_id: int
+    quantity: int = 1
+    discount: float = 0.0
+    notes: Optional[str] = None
+
+
+class UpdateSaleStatus(BaseModel):
+    """Cambiar estado de la venta"""
+
+    status: SaleStatus
+
+
+class CompleteSale(BaseModel):
+    """Completar/cerrar una venta"""
+
+    payment_method: Optional[PaymentMethod] = None
+    tax: Optional[float] = None
+    discount: Optional[float] = None
+    notes: Optional[str] = None

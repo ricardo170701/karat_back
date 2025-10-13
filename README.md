@@ -153,6 +153,33 @@ curl -X GET "http://localhost:8000/auth/me" \
 - `DELETE /companies/{company_id}/products/{company_product_id}` - Eliminar producto de empresa 🔒
 - `GET /companies/{company_id}/products/alerts/low-stock` - Productos con stock bajo 🔒
 
+### Clientes (Catálogo Maestro)
+
+- `POST /customers/` - Crear cliente base 🔒
+- `GET /customers/` - Listar catálogo de clientes
+- `GET /customers/with-companies` - Listar todos con empresas asociadas 🔒
+- `GET /customers/search` - Buscar clientes 🔒
+- `GET /customers/{customer_id}` - Obtener cliente
+- `PUT /customers/{customer_id}` - Actualizar cliente 🔒
+- `DELETE /customers/{customer_id}` - Eliminar cliente (Admin/Owner) 🔒
+
+### Clientes por Empresa
+
+- `POST /companies/{company_id}/customers` - Asociar cliente a empresa 🔒
+- `GET /companies/{company_id}/customers` - Listar clientes de empresa 🔒
+- `GET /companies/{company_id}/customers/{company_customer_id}` - Obtener cliente específico 🔒
+- `PUT /companies/{company_id}/customers/{company_customer_id}` - Actualizar info del cliente 🔒
+- `DELETE /companies/{company_id}/customers/{company_customer_id}` - Desasociar cliente 🔒
+- `GET /companies/{company_id}/customers/vip` - Listar clientes VIP 🔒
+- `GET /companies/{company_id}/customers/top` - Top clientes por gasto 🔒
+- `GET /companies/{company_id}/customers/blocked` - Clientes bloqueados 🔒
+
+### Configuración (Países y Documentos)
+
+- `GET /config/countries` - Listar países disponibles
+- `GET /config/countries/{country_code}` - Obtener país con tipos de documento
+- `GET /config/countries/{country_code}/document-types` - Listar tipos de documento por país
+
 🔒 = Requiere autenticación
 
 ## 🎭 Roles de Usuario

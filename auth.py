@@ -117,18 +117,22 @@ async def get_current_admin_user(
     current_user: models.User = Depends(get_current_active_user),
 ) -> models.User:
     """
-    Obtener el usuario actual y verificar que sea administrador u owner
+    Obtener el usuario actual y verificar que sea administrador, owner o superuser
 
     Args:
         current_user: Usuario activo actual
 
     Returns:
-        Usuario con permisos de admin u owner
+        Usuario con permisos de admin, owner o superuser
 
     Raises:
         HTTPException: Si el usuario no tiene permisos suficientes
     """
-    if current_user.role not in [models.UserRole.ADMIN, models.UserRole.OWNER]:
+    if current_user.role not in [
+        models.UserRole.SUPERUSER,
+        models.UserRole.ADMIN,
+        models.UserRole.OWNER,
+    ]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes permisos suficientes para realizar esta acción",
@@ -159,3 +163,27 @@ async def get_current_owner_user(
         )
 
     return current_user
+
+
+def verify_user_company_access(current_user: models.User, company_id: int):
+    """
+    Verificar que el usuario tenga acceso a una empresa específica
+
+    Args:
+        current_user: Usuario autenticado
+        company_id: ID de la empresa a verificar
+
+    Raises:
+        HTTPException: Si el usuario no pertenece a la empresa
+    """
+    # Los SUPERUSER tienen acceso a todas las empresas
+    if current_user.role == models.UserRole.SUPERUSER:
+        return True
+
+    # Otros usuarios solo tienen acceso a su empresa
+    if current_user.company_id != company_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes acceso a esta empresa",
+        )
+    return True

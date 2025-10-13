@@ -9,6 +9,8 @@ import schemas
 import crud
 import crud_companies
 import crud_products
+import crud_customers
+import crud_sales
 import auth
 from database import engine, get_db
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
@@ -45,6 +47,22 @@ tags_metadata = [
     {
         "name": "Productos por Empresa",
         "description": "Gestión de inventario y productos específicos por empresa",
+    },
+    {
+        "name": "Clientes",
+        "description": "Catálogo maestro de clientes compartido",
+    },
+    {
+        "name": "Clientes por Empresa",
+        "description": "Gestión de clientes y relaciones específicas por empresa",
+    },
+    {
+        "name": "Configuración",
+        "description": "Catálogos de países y tipos de documento",
+    },
+    {
+        "name": "Ventas",
+        "description": "Sistema de ventas y transacciones (carrito de compras)",
     },
 ]
 
@@ -944,3 +962,855 @@ def get_low_stock_products(
 
     low_stock_products = crud_products.get_low_stock_products(db, company_id=company_id)
     return low_stock_products
+
+
+# ========== ENDPOINTS DE CLIENTES BASE (CATÁLOGO MAESTRO) ==========
+
+
+@app.post(
+    "/customers/",
+    response_model=schemas.CustomerResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Clientes"],
+)
+def create_customer(
+    customer: schemas.CustomerCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Crear un nuevo cliente en el catálogo maestro (Requiere autenticación)"""
+    # Verificar si el email ya existe (si se proporciona)
+    if customer.email:
+        existing_customer = crud_customers.get_customer_by_email(
+            db, email=customer.email
+        )
+        if existing_customer:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ya existe un cliente con el email '{customer.email}'",
+            )
+
+    # Verificar documento internacional (si se proporcionan los 3 campos)
+    if (
+        customer.country_code
+        and customer.document_type_code
+        and customer.document_number
+    ):
+        # Validar que el país existe
+        country = crud_customers.get_country(db, country_code=customer.country_code)
+        if not country:
+            raise HTTPException(
+                status_code=400,
+                detail=f"El código de país '{customer.country_code}' no es válido",
+            )
+
+        # Validar que el tipo de documento sea válido para ese país
+        is_valid_doc_type = crud_customers.validate_document_type(
+            db,
+            country_code=customer.country_code,
+            document_type_code=customer.document_type_code,
+        )
+        if not is_valid_doc_type:
+            raise HTTPException(
+                status_code=400,
+                detail=f"El tipo de documento '{customer.document_type_code}' no es válido para {country.name}",
+            )
+
+        # Verificar que no exista el documento
+        existing_doc = crud_customers.get_customer_by_international_document(
+            db,
+            country_code=customer.country_code,
+            document_type_code=customer.document_type_code,
+            document_number=customer.document_number,
+        )
+        if existing_doc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ya existe un cliente con el documento {customer.country_code}-{customer.document_type_code}-{customer.document_number}",
+            )
+
+    # Validación legacy (si se usa el campo antiguo)
+    elif customer.document_id:
+        existing_doc = crud_customers.get_customer_by_document(
+            db, document_id=customer.document_id
+        )
+        if existing_doc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Ya existe un cliente con el documento '{customer.document_id}'",
+            )
+
+    return crud_customers.create_customer(
+        db=db, customer=customer, created_by=current_user.id
+    )
+
+
+@app.get(
+    "/customers/", response_model=List[schemas.CustomerResponse], tags=["Clientes"]
+)
+def read_customers(
+    skip: int = 0,
+    limit: int = 100,
+    search: Optional[str] = None,
+    only_active: bool = True,
+    db: Session = Depends(get_db),
+):
+    """Listar clientes del catálogo maestro (Público - para búsqueda rápida)"""
+    customers = crud_customers.get_customers(
+        db, skip=skip, limit=limit, search=search, only_active=only_active
+    )
+    return customers
+
+
+@app.get(
+    "/customers/with-companies",
+    response_model=List[schemas.CustomerWithCompanies],
+    tags=["Clientes"],
+)
+def read_customers_with_companies(
+    skip: int = 0,
+    limit: int = 100,
+    search: Optional[str] = None,
+    only_active: bool = True,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Listar todos los clientes con las empresas donde han comprado (Requiere autenticación)"""
+    customers = crud_customers.get_customers(
+        db, skip=skip, limit=limit, search=search, only_active=only_active
+    )
+    return customers
+
+
+@app.get(
+    "/customers/search",
+    response_model=List[schemas.CustomerResponse],
+    tags=["Clientes"],
+)
+def search_customers(
+    query: str,
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Buscar clientes por nombre, email o teléfono (Requiere autenticación)"""
+    customers = crud_customers.get_customers(db, skip=0, limit=limit, search=query)
+    return customers
+
+
+@app.get(
+    "/customers/{customer_id}",
+    response_model=schemas.CustomerWithCompanies,
+    tags=["Clientes"],
+)
+def read_customer(customer_id: int, db: Session = Depends(get_db)):
+    """Obtener un cliente específico con las empresas donde ha comprado (Público)"""
+    db_customer = crud_customers.get_customer(db, customer_id=customer_id)
+    if db_customer is None:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return db_customer
+
+
+@app.put(
+    "/customers/{customer_id}",
+    response_model=schemas.CustomerResponse,
+    tags=["Clientes"],
+)
+def update_customer(
+    customer_id: int,
+    customer_update: schemas.CustomerUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Actualizar un cliente del catálogo maestro (Requiere autenticación)"""
+    db_customer = crud_customers.update_customer(
+        db, customer_id=customer_id, customer_update=customer_update
+    )
+    if db_customer is None:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return db_customer
+
+
+@app.delete("/customers/{customer_id}", tags=["Clientes"])
+def delete_customer(
+    customer_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_admin_user),
+):
+    """Eliminar un cliente del catálogo maestro (Requiere permisos de Admin/Owner)"""
+    success = crud_customers.delete_customer(db, customer_id=customer_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return {"message": "Cliente eliminado exitosamente"}
+
+
+# ========== ENDPOINTS DE CLIENTES POR EMPRESA ==========
+
+
+@app.post(
+    "/companies/{company_id}/customers",
+    response_model=schemas.CompanyCustomerWithDetails,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Clientes por Empresa"],
+)
+def add_customer_to_company(
+    company_id: int,
+    company_customer: schemas.CompanyCustomerCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Asociar un cliente a una empresa (Requiere autenticación)"""
+    # Verificar que la empresa existe
+    db_company = crud_companies.get_company(db, company_id=company_id)
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Verificar que el cliente base existe
+    db_customer = crud_customers.get_customer(
+        db, customer_id=company_customer.customer_id
+    )
+    if not db_customer:
+        raise HTTPException(
+            status_code=404, detail="Cliente no encontrado en el catálogo"
+        )
+
+    # Verificar que la empresa no tenga ya este cliente
+    existing = crud_customers.get_company_customer_by_customer_and_company(
+        db, customer_id=company_customer.customer_id, company_id=company_id
+    )
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="La empresa ya tiene este cliente asociado",
+        )
+
+    return crud_customers.create_company_customer(
+        db=db, company_id=company_id, company_customer=company_customer
+    )
+
+
+@app.get(
+    "/companies/{company_id}/customers",
+    response_model=List[schemas.CompanyCustomerWithDetails],
+    tags=["Clientes por Empresa"],
+)
+def read_company_customers(
+    company_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    search: Optional[str] = None,
+    only_active: bool = True,
+    only_vip: bool = False,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Listar clientes de una empresa (Requiere autenticación)"""
+    # Verificar que la empresa existe
+    db_company = crud_companies.get_company(db, company_id=company_id)
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    customers = crud_customers.get_customers_by_company(
+        db,
+        company_id=company_id,
+        skip=skip,
+        limit=limit,
+        search=search,
+        only_active=only_active,
+        only_vip=only_vip,
+    )
+    return customers
+
+
+@app.get(
+    "/companies/{company_id}/customers/{company_customer_id}",
+    response_model=schemas.CompanyCustomerWithDetails,
+    tags=["Clientes por Empresa"],
+)
+def read_company_customer(
+    company_id: int,
+    company_customer_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener un cliente específico de una empresa (Requiere autenticación)"""
+    db_company_customer = crud_customers.get_company_customer(
+        db, company_customer_id=company_customer_id
+    )
+    if not db_company_customer:
+        raise HTTPException(status_code=404, detail="Cliente de empresa no encontrado")
+
+    if db_company_customer.company_id != company_id:
+        raise HTTPException(
+            status_code=400,
+            detail="El cliente no pertenece a la empresa especificada",
+        )
+
+    return db_company_customer
+
+
+@app.put(
+    "/companies/{company_id}/customers/{company_customer_id}",
+    response_model=schemas.CompanyCustomerWithDetails,
+    tags=["Clientes por Empresa"],
+)
+def update_company_customer(
+    company_id: int,
+    company_customer_id: int,
+    company_customer_update: schemas.CompanyCustomerUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Actualizar información de un cliente de empresa (Requiere autenticación)"""
+    db_company_customer = crud_customers.get_company_customer(
+        db, company_customer_id=company_customer_id
+    )
+    if not db_company_customer:
+        raise HTTPException(status_code=404, detail="Cliente de empresa no encontrado")
+
+    if db_company_customer.company_id != company_id:
+        raise HTTPException(
+            status_code=400,
+            detail="El cliente no pertenece a la empresa especificada",
+        )
+
+    updated_customer = crud_customers.update_company_customer(
+        db,
+        company_customer_id=company_customer_id,
+        company_customer_update=company_customer_update,
+    )
+    return updated_customer
+
+
+@app.delete(
+    "/companies/{company_id}/customers/{company_customer_id}",
+    tags=["Clientes por Empresa"],
+)
+def delete_company_customer(
+    company_id: int,
+    company_customer_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Desasociar un cliente de una empresa (Requiere autenticación)"""
+    db_company_customer = crud_customers.get_company_customer(
+        db, company_customer_id=company_customer_id
+    )
+    if not db_company_customer:
+        raise HTTPException(status_code=404, detail="Cliente de empresa no encontrado")
+
+    if db_company_customer.company_id != company_id:
+        raise HTTPException(
+            status_code=400,
+            detail="El cliente no pertenece a la empresa especificada",
+        )
+
+    success = crud_customers.delete_company_customer(
+        db, company_customer_id=company_customer_id
+    )
+    if not success:
+        raise HTTPException(status_code=404, detail="Cliente de empresa no encontrado")
+    return {"message": "Cliente desasociado de la empresa exitosamente"}
+
+
+@app.get(
+    "/companies/{company_id}/customers/vip",
+    response_model=List[schemas.CompanyCustomerWithDetails],
+    tags=["Clientes por Empresa"],
+)
+def get_vip_customers(
+    company_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener clientes VIP de una empresa (Requiere autenticación)"""
+    # Verificar que la empresa existe
+    db_company = crud_companies.get_company(db, company_id=company_id)
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    vip_customers = crud_customers.get_vip_customers(db, company_id=company_id)
+    return vip_customers
+
+
+@app.get(
+    "/companies/{company_id}/customers/top",
+    response_model=List[schemas.CompanyCustomerWithDetails],
+    tags=["Clientes por Empresa"],
+)
+def get_top_customers(
+    company_id: int,
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener los mejores clientes por total gastado (Requiere autenticación)"""
+    # Verificar que la empresa existe
+    db_company = crud_companies.get_company(db, company_id=company_id)
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    top_customers = crud_customers.get_top_customers(
+        db, company_id=company_id, limit=limit
+    )
+    return top_customers
+
+
+@app.get(
+    "/companies/{company_id}/customers/blocked",
+    response_model=List[schemas.CompanyCustomerWithDetails],
+    tags=["Clientes por Empresa"],
+)
+def get_blocked_customers(
+    company_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener clientes bloqueados de una empresa (Requiere autenticación)"""
+    # Verificar que la empresa existe
+    db_company = crud_companies.get_company(db, company_id=company_id)
+    if not db_company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    blocked_customers = crud_customers.get_blocked_customers(db, company_id=company_id)
+    return blocked_customers
+
+
+# ========== ENDPOINTS DE CONFIGURACIÓN (PAÍSES Y TIPOS DE DOCUMENTO) ==========
+
+
+@app.get(
+    "/config/countries",
+    response_model=List[schemas.CountryWithDocumentTypes],
+    tags=["Configuración"],
+)
+def list_countries(
+    only_active: bool = True,
+    db: Session = Depends(get_db),
+):
+    """Listar países disponibles con sus tipos de documento (Público)"""
+    countries = crud_customers.get_countries(db, only_active=only_active)
+    return countries
+
+
+@app.get(
+    "/config/countries/{country_code}",
+    response_model=schemas.CountryWithDocumentTypes,
+    tags=["Configuración"],
+)
+def get_country_info(
+    country_code: str,
+    db: Session = Depends(get_db),
+):
+    """Obtener información de un país específico con sus tipos de documento (Público)"""
+    country = crud_customers.get_country(db, country_code=country_code.upper())
+    if not country:
+        raise HTTPException(status_code=404, detail="País no encontrado")
+    return country
+
+
+@app.get(
+    "/config/countries/{country_code}/document-types",
+    response_model=List[schemas.DocumentTypeResponse],
+    tags=["Configuración"],
+)
+def list_document_types(
+    country_code: str,
+    only_active: bool = True,
+    db: Session = Depends(get_db),
+):
+    """Listar tipos de documento de un país específico (Público)"""
+    # Verificar que el país existe
+    country = crud_customers.get_country(db, country_code=country_code.upper())
+    if not country:
+        raise HTTPException(status_code=404, detail="País no encontrado")
+
+    document_types = crud_customers.get_document_types_by_country(
+        db, country_code=country_code.upper(), only_active=only_active
+    )
+    return document_types
+
+
+# ========== ENDPOINTS DE VENTAS ==========
+
+
+@app.post(
+    "/companies/{company_id}/sales",
+    response_model=schemas.SaleResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Ventas"],
+)
+def create_sale(
+    company_id: int,
+    sale: schemas.SaleCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Crear una nueva venta (carrito vacío)
+    - Inicia con estado PENDIENTE
+    - Se pueden agregar productos posteriormente
+    """
+    # Verificar que la empresa existe y el usuario tiene acceso
+    auth.verify_user_company_access(current_user, company_id)
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Verificar que el cliente existe (si se proporciona)
+    if sale.customer_id:
+        customer = crud_customers.get_customer(db, customer_id=sale.customer_id)
+        if not customer:
+            raise HTTPException(status_code=404, detail="Cliente no encontrado")
+
+    # Crear la venta
+    return crud_sales.create_sale(
+        db, company_id=company_id, cashier_id=current_user.id, sale=sale
+    )
+
+
+@app.get(
+    "/companies/{company_id}/sales",
+    response_model=List[schemas.SaleWithItems],
+    tags=["Ventas"],
+)
+def list_sales(
+    company_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    status: Optional[models.SaleStatus] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Listar ventas de una empresa con filtros opcionales"""
+    auth.verify_user_company_access(current_user, company_id)
+    return crud_sales.get_sales_by_company(
+        db, company_id=company_id, skip=skip, limit=limit, status=status
+    )
+
+
+@app.get(
+    "/companies/{company_id}/sales/pending",
+    response_model=List[schemas.SaleWithItems],
+    tags=["Ventas"],
+)
+def list_pending_sales(
+    company_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Listar todos los carritos abiertos (ventas pendientes) de una empresa"""
+    auth.verify_user_company_access(current_user, company_id)
+    return crud_sales.get_pending_sales(db, company_id=company_id)
+
+
+@app.get(
+    "/companies/{company_id}/sales/{sale_id}",
+    response_model=schemas.SaleWithFullDetails,
+    tags=["Ventas"],
+)
+def get_sale(
+    company_id: int,
+    sale_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener una venta específica con todos sus detalles"""
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+    return sale
+
+
+@app.put(
+    "/companies/{company_id}/sales/{sale_id}",
+    response_model=schemas.SaleResponse,
+    tags=["Ventas"],
+)
+def update_sale(
+    company_id: int,
+    sale_id: int,
+    sale_update: schemas.SaleUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Actualizar información general de una venta
+    Solo se puede actualizar si está en estado PENDIENTE
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        return crud_sales.update_sale(db, sale_id=sale_id, sale_update=sale_update)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete(
+    "/companies/{company_id}/sales/{sale_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Ventas"],
+)
+def delete_sale(
+    company_id: int,
+    sale_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Eliminar una venta
+    Solo se puede eliminar si está en estado PENDIENTE
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        crud_sales.delete_sale(db, sale_id=sale_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ========== ENDPOINTS DE ITEMS DE VENTA (CARRITO) ==========
+
+
+@app.post(
+    "/companies/{company_id}/sales/{sale_id}/items",
+    response_model=schemas.SaleItemResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Ventas"],
+)
+def add_item_to_sale(
+    company_id: int,
+    sale_id: int,
+    item: schemas.AddItemToSale,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Agregar un producto al carrito (venta)
+    - Solo se puede agregar si la venta está PENDIENTE
+    - Valida stock disponible
+    - Recalcula totales automáticamente
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        return crud_sales.add_item_to_sale(db, sale_id=sale_id, item_data=item)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get(
+    "/companies/{company_id}/sales/{sale_id}/items",
+    response_model=List[schemas.SaleItemWithProductDetails],
+    tags=["Ventas"],
+)
+def list_sale_items(
+    company_id: int,
+    sale_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Listar todos los items de una venta"""
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    return crud_sales.get_sale_items(db, sale_id=sale_id)
+
+
+@app.put(
+    "/companies/{company_id}/sales/{sale_id}/items/{item_id}",
+    response_model=schemas.SaleItemResponse,
+    tags=["Ventas"],
+)
+def update_sale_item(
+    company_id: int,
+    sale_id: int,
+    item_id: int,
+    item_update: schemas.SaleItemUpdate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Actualizar un item del carrito
+    Solo se puede actualizar si la venta está PENDIENTE
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    item = crud_sales.get_sale_item(db, item_id=item_id)
+    if not item or item.sale_id != sale_id:
+        raise HTTPException(status_code=404, detail="Item no encontrado")
+
+    try:
+        return crud_sales.update_sale_item(db, item_id=item_id, item_update=item_update)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete(
+    "/companies/{company_id}/sales/{sale_id}/items/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Ventas"],
+)
+def delete_sale_item(
+    company_id: int,
+    sale_id: int,
+    item_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Eliminar un item del carrito
+    Solo se puede eliminar si la venta está PENDIENTE
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    item = crud_sales.get_sale_item(db, item_id=item_id)
+    if not item or item.sale_id != sale_id:
+        raise HTTPException(status_code=404, detail="Item no encontrado")
+
+    try:
+        crud_sales.delete_sale_item(db, item_id=item_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ========== OPERACIONES ESPECIALES DE VENTAS ==========
+
+
+@app.post(
+    "/companies/{company_id}/sales/{sale_id}/complete",
+    response_model=schemas.SaleResponse,
+    tags=["Ventas"],
+)
+def complete_sale(
+    company_id: int,
+    sale_id: int,
+    complete_data: schemas.CompleteSale,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Completar/cerrar una venta
+    - Cambia estado a COMPLETADA
+    - Actualiza stock de productos
+    - Actualiza estadísticas del cliente
+    - Ya no se puede modificar después de completar
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        return crud_sales.complete_sale(
+            db,
+            sale_id=sale_id,
+            payment_method=complete_data.payment_method,
+            tax=complete_data.tax,
+            discount=complete_data.discount,
+            notes=complete_data.notes,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post(
+    "/companies/{company_id}/sales/{sale_id}/cancel",
+    response_model=schemas.SaleResponse,
+    tags=["Ventas"],
+)
+def cancel_sale(
+    company_id: int,
+    sale_id: int,
+    reason: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Cancelar una venta
+    - Si está COMPLETADA, restaura el stock
+    - Cambia estado a CANCELADA
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        return crud_sales.cancel_sale(db, sale_id=sale_id, reason=reason)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post(
+    "/companies/{company_id}/sales/{sale_id}/refund",
+    response_model=schemas.SaleResponse,
+    tags=["Ventas"],
+)
+def refund_sale(
+    company_id: int,
+    sale_id: int,
+    reason: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reembolsar una venta
+    - Solo se puede reembolsar si está COMPLETADA
+    - Restaura stock
+    - Revierte estadísticas del cliente
+    """
+    auth.verify_user_company_access(current_user, company_id)
+    sale = crud_sales.get_sale(db, sale_id=sale_id)
+    if not sale or sale.company_id != company_id:
+        raise HTTPException(status_code=404, detail="Venta no encontrada")
+
+    try:
+        return crud_sales.refund_sale(db, sale_id=sale_id, reason=reason)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ========== ESTADÍSTICAS DE VENTAS ==========
+
+
+@app.get(
+    "/companies/{company_id}/sales/stats/daily",
+    tags=["Ventas"],
+)
+def get_daily_stats(
+    company_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """Obtener estadísticas de ventas del día actual"""
+    auth.verify_user_company_access(current_user, company_id)
+
+    total = crud_sales.get_daily_sales_total(db, company_id=company_id)
+    count = crud_sales.get_sales_count(
+        db, company_id=company_id, status=models.SaleStatus.COMPLETADA
+    )
+
+    return {
+        "total_sales": total,
+        "transactions_count": count,
+        "average_ticket": total / count if count > 0 else 0,
+    }
