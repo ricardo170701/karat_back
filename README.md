@@ -180,6 +180,18 @@ curl -X GET "http://localhost:8000/auth/me" \
 - `GET /config/countries/{country_code}` - Obtener país con tipos de documento
 - `GET /config/countries/{country_code}/document-types` - Listar tipos de documento por país
 
+### Reportes y Estadísticas
+
+- `GET /companies/{company_id}/reports/daily` - Reporte diario (reemplaza cuaderno manual) 🔒
+- `GET /companies/{company_id}/reports/period` - Reporte por rango de fechas 🔒
+- `GET /companies/{company_id}/reports/products` - Reporte de productos más vendidos 🔒
+- `GET /companies/{company_id}/reports/customers` - Reporte de mejores clientes 🔒
+- `GET /companies/{company_id}/reports/dashboard` - Dashboard con métricas principales 🔒
+- `GET /companies/{company_id}/reports/hourly` - Ventas por hora del día 🔒
+- `GET /companies/{company_id}/reports/categories` - Ventas por categoría 🔒
+- `GET /companies/{company_id}/reports/inventory` - Reporte completo de inventario 🔒
+- `GET /companies/{company_id}/reports/monthly-comparison` - Comparación mensual 🔒
+
 🔒 = Requiere autenticación
 
 ## 🎭 Roles de Usuario

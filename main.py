@@ -11,6 +11,7 @@ import crud_companies
 import crud_products
 import crud_customers
 import crud_sales
+import crud_reports
 import auth
 from database import engine, get_db
 from config import ACCESS_TOKEN_EXPIRE_MINUTES
@@ -63,6 +64,10 @@ tags_metadata = [
     {
         "name": "Ventas",
         "description": "Sistema de ventas y transacciones (carrito de compras)",
+    },
+    {
+        "name": "Reportes",
+        "description": "Reportes y estadísticas del negocio",
     },
 ]
 
@@ -1814,3 +1819,387 @@ def get_daily_stats(
         "transactions_count": count,
         "average_ticket": total / count if count > 0 else 0,
     }
+
+
+# ========== ENDPOINTS DE REPORTES ==========
+
+
+@app.get(
+    "/companies/{company_id}/reports/daily",
+    response_model=schemas.DailyReport,
+    tags=["Reportes"],
+)
+def get_daily_report(
+    company_id: int,
+    report_date: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reporte diario de ventas (Reemplaza la suma manual del cuaderno)
+    - Total de ventas del día
+    - Desglose por método de pago
+    - Ticket promedio
+    - Clientes atendidos
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fecha si se proporciona
+    from datetime import date
+
+    if report_date:
+        try:
+            parsed_date = date.fromisoformat(report_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de fecha inválido. Use: YYYY-MM-DD"
+            )
+    else:
+        parsed_date = None
+
+    return crud_reports.get_daily_sales_report(
+        db, company_id=company_id, report_date=parsed_date
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/period",
+    response_model=schemas.PeriodReport,
+    tags=["Reportes"],
+)
+def get_period_report(
+    company_id: int,
+    start_date: str,
+    end_date: str,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reporte de ventas por rango de fechas
+    - Total del período
+    - Desglose diario
+    - Comparativas
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fechas
+    try:
+        from datetime import datetime
+
+        start = datetime.fromisoformat(start_date)
+        end = datetime.fromisoformat(end_date)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato de fecha inválido. Use: YYYY-MM-DD o YYYY-MM-DD HH:MM:SS",
+        )
+
+    if start > end:
+        raise HTTPException(
+            status_code=400,
+            detail="La fecha de inicio debe ser anterior a la fecha de fin",
+        )
+
+    return crud_reports.get_sales_by_period(
+        db, company_id=company_id, start_date=start, end_date=end
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/products",
+    response_model=schemas.ProductsReport,
+    tags=["Reportes"],
+)
+def get_products_report(
+    company_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reporte de productos
+    - Productos más vendidos
+    - Valor del inventario
+    - Alertas de stock
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fechas opcionales
+    from datetime import datetime
+
+    start = None
+    end = None
+
+    if start_date:
+        try:
+            start = datetime.fromisoformat(start_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de start_date inválido"
+            )
+
+    if end_date:
+        try:
+            end = datetime.fromisoformat(end_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Formato de end_date inválido")
+
+    return crud_reports.get_products_report(
+        db, company_id=company_id, start_date=start, end_date=end, limit=limit
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/customers",
+    response_model=schemas.CustomersReport,
+    tags=["Reportes"],
+)
+def get_customers_report(
+    company_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reporte de clientes
+    - Clientes frecuentes
+    - Clientes con mayor gasto
+    - Nuevos vs recurrentes
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fechas opcionales
+    from datetime import datetime
+
+    start = None
+    end = None
+
+    if start_date:
+        try:
+            start = datetime.fromisoformat(start_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de start_date inválido"
+            )
+
+    if end_date:
+        try:
+            end = datetime.fromisoformat(end_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Formato de end_date inválido")
+
+    return crud_reports.get_customers_report(
+        db, company_id=company_id, start_date=start, end_date=end, limit=limit
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/dashboard",
+    response_model=schemas.DashboardStats,
+    tags=["Reportes"],
+)
+def get_dashboard(
+    company_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Dashboard principal con todas las métricas clave
+    - Ventas en tiempo real
+    - Comparativa con período anterior
+    - Alertas y resumen general
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fechas opcionales
+    from datetime import datetime
+
+    start = None
+    end = None
+
+    if start_date:
+        try:
+            start = datetime.fromisoformat(start_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de start_date inválido"
+            )
+
+    if end_date:
+        try:
+            end = datetime.fromisoformat(end_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Formato de end_date inválido")
+
+    return crud_reports.get_dashboard_stats(
+        db, company_id=company_id, start_date=start, end_date=end
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/hourly",
+    response_model=List[schemas.HourlySales],
+    tags=["Reportes"],
+)
+def get_hourly_sales(
+    company_id: int,
+    report_date: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Ventas por hora del día
+    - Útil para identificar horas pico
+    - Optimizar horarios de personal
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fecha
+    from datetime import date
+
+    if report_date:
+        try:
+            parsed_date = date.fromisoformat(report_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de fecha inválido. Use: YYYY-MM-DD"
+            )
+    else:
+        parsed_date = None
+
+    return crud_reports.get_sales_by_hour(
+        db, company_id=company_id, report_date=parsed_date
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/categories",
+    response_model=List[schemas.CategorySales],
+    tags=["Reportes"],
+)
+def get_sales_by_category(
+    company_id: int,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Ventas agrupadas por categoría de producto
+    - Identificar categorías más rentables
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    # Parsear fechas opcionales
+    from datetime import datetime
+
+    start = None
+    end = None
+
+    if start_date:
+        try:
+            start = datetime.fromisoformat(start_date)
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Formato de start_date inválido"
+            )
+
+    if end_date:
+        try:
+            end = datetime.fromisoformat(end_date)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Formato de end_date inválido")
+
+    return crud_reports.get_sales_by_category(
+        db, company_id=company_id, start_date=start, end_date=end
+    )
+
+
+@app.get(
+    "/companies/{company_id}/reports/inventory",
+    response_model=schemas.InventoryReport,
+    tags=["Reportes"],
+)
+def get_inventory_report(
+    company_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Reporte completo de inventario
+    - Valor total del inventario
+    - Productos sin stock / stock bajo
+    - Potencial de ganancia
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    return crud_reports.get_inventory_report(db, company_id=company_id)
+
+
+@app.get(
+    "/companies/{company_id}/reports/monthly-comparison",
+    response_model=schemas.MonthlyComparison,
+    tags=["Reportes"],
+)
+def get_monthly_comparison(
+    company_id: int,
+    year: int,
+    month: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.get_current_active_user),
+):
+    """
+    Comparación del mes actual vs mes anterior
+    - Variación porcentual
+    - Tendencias
+    """
+    auth.verify_user_company_access(current_user, company_id)
+
+    company = crud_companies.get_company(db, company_id=company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Empresa no encontrada")
+
+    if month < 1 or month > 12:
+        raise HTTPException(status_code=400, detail="El mes debe estar entre 1 y 12")
+
+    return crud_reports.get_monthly_comparison(
+        db, company_id=company_id, year=year, month=month
+    )

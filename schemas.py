@@ -441,6 +441,208 @@ class CustomerWithCompanies(CustomerResponse):
         from_attributes = True
 
 
+# ========== ESQUEMAS DE REPORTES ==========
+
+
+class PaymentMethodSummary(BaseModel):
+    """Resumen por método de pago"""
+
+    method: str
+    count: int
+    total: float
+
+
+class DailyReport(BaseModel):
+    """Reporte diario de ventas"""
+
+    date: str
+    total_sales: int
+    total_amount: float
+    total_discount: float
+    total_tax: float
+    average_ticket: float
+    customers_served: int
+    payment_methods: List[PaymentMethodSummary]
+
+
+class DailySalesBreakdown(BaseModel):
+    """Desglose de ventas por día"""
+
+    date: str
+    sales_count: int
+    total_amount: float
+
+
+class PeriodReport(BaseModel):
+    """Reporte de ventas por período"""
+
+    start_date: str
+    end_date: str
+    total_sales: int
+    total_amount: float
+    total_discount: float
+    average_ticket: float
+    daily_breakdown: List[DailySalesBreakdown]
+
+
+class TopProduct(BaseModel):
+    """Producto más vendido"""
+
+    product_id: int
+    product_name: str
+    category: Optional[str]
+    quantity_sold: int
+    revenue: float
+    times_sold: int
+
+
+class ProductsReport(BaseModel):
+    """Reporte de productos"""
+
+    total_products: int
+    inventory_value: float
+    low_stock_count: int
+    top_products: List[TopProduct]
+
+
+class TopCustomer(BaseModel):
+    """Cliente top"""
+
+    customer_id: int
+    customer_name: str
+    phone: Optional[str]
+    total_purchases: int
+    total_spent: float
+    is_vip: bool
+    last_purchase: Optional[str]
+
+
+class CustomersReport(BaseModel):
+    """Reporte de clientes"""
+
+    total_customers: int
+    vip_customers: int
+    new_customers: int
+    recurring_customers: int
+    top_customers: List[TopCustomer]
+
+
+class SalesPeriodSummary(BaseModel):
+    """Resumen de ventas de un período"""
+
+    total: int
+    revenue: float
+
+
+class VariationStats(BaseModel):
+    """Estadísticas de variación"""
+
+    sales_percent: float
+    revenue_percent: float
+    trend: str  # up, down, stable
+
+
+class ComparisonData(BaseModel):
+    """Datos de comparación entre períodos"""
+
+    previous_period: SalesPeriodSummary
+    variation: VariationStats
+
+
+class SalesMetrics(BaseModel):
+    """Métricas de ventas"""
+
+    total: int
+    total_amount: float
+    average_ticket: float
+    total_discount: float
+    total_tax: float
+
+
+class CustomersMetrics(BaseModel):
+    """Métricas de clientes"""
+
+    served: int
+    pending_carts: int
+
+
+class InventoryMetrics(BaseModel):
+    """Métricas de inventario"""
+
+    low_stock_alerts: int
+
+
+class TopProductSimple(BaseModel):
+    """Producto top simplificado"""
+
+    name: str
+    quantity_sold: int
+
+
+class PeriodInfo(BaseModel):
+    """Información del período"""
+
+    start: str
+    end: str
+
+
+class DashboardStats(BaseModel):
+    """Dashboard principal con todas las métricas"""
+
+    period: PeriodInfo
+    sales: SalesMetrics
+    customers: CustomersMetrics
+    inventory: InventoryMetrics
+    top_product: TopProductSimple
+    comparison: ComparisonData
+
+
+class HourlySales(BaseModel):
+    """Ventas por hora"""
+
+    hour: int
+    sales_count: int
+    total_amount: float
+
+
+class CategorySales(BaseModel):
+    """Ventas por categoría"""
+
+    category: str
+    items_sold: int
+    total_quantity: int
+    total_revenue: float
+
+
+class InventoryReport(BaseModel):
+    """Reporte completo de inventario"""
+
+    total_products: int
+    total_units_in_stock: int
+    inventory_cost_value: float
+    inventory_sale_value: float
+    potential_profit: float
+    out_of_stock: int
+    low_stock_alerts: int
+
+
+class MonthSummary(BaseModel):
+    """Resumen de mes"""
+
+    year: int
+    month: int
+    sales: int
+    revenue: float
+
+
+class MonthlyComparison(BaseModel):
+    """Comparación mensual"""
+
+    current_month: MonthSummary
+    previous_month: SalesPeriodSummary
+    variation: VariationStats
+
+
 # ========== ESQUEMAS DE ITEMS DE VENTA ==========
 
 
