@@ -626,6 +626,9 @@ def read_company_users(
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
     """Obtener usuarios de una empresa específica (Requiere autenticación)"""
+    # Verificar acceso del usuario (SUPERUSER puede ver todas las empresas)
+    auth.verify_user_company_access(current_user, company_id)
+
     # Verificar que la empresa existe
     db_company = crud_companies.get_company(db, company_id=company_id)
     if not db_company:
@@ -748,7 +751,10 @@ def add_product_to_company(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
-    """Agregar un producto a una empresa (Requiere autenticación)"""
+    """Agregar un producto a una empresa con precio y stock (Requiere autenticación)"""
+    # Verificar acceso del usuario (SUPERUSER puede modificar todas las empresas)
+    auth.verify_user_company_access(current_user, company_id)
+
     # Verificar que la empresa existe
     db_company = crud_companies.get_company(db, company_id=company_id)
     if not db_company:
@@ -792,6 +798,9 @@ def read_company_products(
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
     """Listar productos de una empresa (Requiere autenticación)"""
+    # Verificar acceso del usuario (SUPERUSER puede ver todas las empresas)
+    auth.verify_user_company_access(current_user, company_id)
+
     # Verificar que la empresa existe
     db_company = crud_companies.get_company(db, company_id=company_id)
     if not db_company:
@@ -1165,6 +1174,9 @@ def add_customer_to_company(
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
     """Asociar un cliente a una empresa (Requiere autenticación)"""
+    # Verificar acceso del usuario (SUPERUSER puede modificar todas las empresas)
+    auth.verify_user_company_access(current_user, company_id)
+
     # Verificar que la empresa existe
     db_company = crud_companies.get_company(db, company_id=company_id)
     if not db_company:
@@ -1210,6 +1222,9 @@ def read_company_customers(
     current_user: models.User = Depends(auth.get_current_active_user),
 ):
     """Listar clientes de una empresa (Requiere autenticación)"""
+    # Verificar acceso del usuario (SUPERUSER puede ver todas las empresas)
+    auth.verify_user_company_access(current_user, company_id)
+
     # Verificar que la empresa existe
     db_company = crud_companies.get_company(db, company_id=company_id)
     if not db_company:
@@ -1456,8 +1471,10 @@ def create_sale(
     - Inicia con estado PENDIENTE
     - Se pueden agregar productos posteriormente
     """
-    # Verificar que la empresa existe y el usuario tiene acceso
+    # Verificar acceso del usuario (SUPERUSER puede modificar todas las empresas)
     auth.verify_user_company_access(current_user, company_id)
+
+    # Verificar que la empresa existe
     company = crud_companies.get_company(db, company_id=company_id)
     if not company:
         raise HTTPException(status_code=404, detail="Empresa no encontrada")

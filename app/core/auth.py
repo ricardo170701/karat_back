@@ -145,24 +145,61 @@ async def get_current_owner_user(
     current_user: models.User = Depends(get_current_active_user),
 ) -> models.User:
     """
-    Obtener el usuario actual y verificar que sea owner
+    Obtener el usuario actual y verificar que sea owner o superuser
 
     Args:
         current_user: Usuario activo actual
 
     Returns:
-        Usuario con permisos de owner
+        Usuario con permisos de owner o superuser
 
     Raises:
-        HTTPException: Si el usuario no es owner
+        HTTPException: Si el usuario no es owner ni superuser
     """
-    if current_user.role != models.UserRole.OWNER:
+    if current_user.role not in [models.UserRole.OWNER, models.UserRole.SUPERUSER]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Solo el dueño de la empresa puede realizar esta acción",
+            detail="Solo el dueño de la empresa o un superadmin puede realizar esta acción",
         )
 
     return current_user
+
+
+async def get_current_superuser(
+    current_user: models.User = Depends(get_current_active_user),
+) -> models.User:
+    """
+    Obtener el usuario actual y verificar que sea SUPERUSER
+
+    Args:
+        current_user: Usuario activo actual
+
+    Returns:
+        Usuario con permisos de SUPERUSER
+
+    Raises:
+        HTTPException: Si el usuario no es SUPERUSER
+    """
+    if current_user.role != models.UserRole.SUPERUSER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Esta acción requiere permisos de SUPERADMIN",
+        )
+
+    return current_user
+
+
+def is_superuser(user: models.User) -> bool:
+    """
+    Verificar si un usuario es SUPERUSER
+
+    Args:
+        user: Usuario a verificar
+
+    Returns:
+        True si es SUPERUSER, False en caso contrario
+    """
+    return user.role == models.UserRole.SUPERUSER
 
 
 def verify_user_company_access(current_user: models.User, company_id: int):
@@ -185,5 +222,32 @@ def verify_user_company_access(current_user: models.User, company_id: int):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes acceso a esta empresa",
+        )
+    return True
+
+
+def verify_resource_access(
+    current_user: models.User, resource_company_id: int, resource_name: str = "recurso"
+):
+    """
+    Verificar que el usuario tenga acceso a un recurso específico de una empresa
+
+    Args:
+        current_user: Usuario autenticado
+        resource_company_id: ID de la empresa del recurso
+        resource_name: Nombre del recurso para el mensaje de error
+
+    Raises:
+        HTTPException: Si el usuario no tiene acceso al recurso
+    """
+    # Los SUPERUSER tienen acceso a todos los recursos
+    if current_user.role == models.UserRole.SUPERUSER:
+        return True
+
+    # Otros usuarios solo tienen acceso a recursos de su empresa
+    if current_user.company_id != resource_company_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"No tienes acceso a este {resource_name}",
         )
     return True

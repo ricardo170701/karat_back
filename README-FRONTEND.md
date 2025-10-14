@@ -25,11 +25,11 @@ docker-compose -f docker-compose.frontend.yml logs -f api
 ```
 
 **¡Eso es todo!** La primera vez tarda ~60 segundos porque inicializa:
+
 - ✅ Migraciones de base de datos
 - ✅ 10 países con tipos de documento
 - ✅ 3 planes de suscripción
-- ✅ Usuario admin por defecto
-- ✅ Empresa demo
+- ✅ SUPERADMIN con acceso total al sistema
 
 ### **Días siguientes:**
 
@@ -49,17 +49,25 @@ docker-compose -f docker-compose.frontend.yml down
 - **Documentación Interactiva (Swagger):** http://localhost:8000/docs
 - **Documentación Alternativa (ReDoc):** http://localhost:8000/redoc
 
-### **🔑 Credenciales por Defecto:**
+### **🔑 Credenciales del SUPERADMIN:**
 
 ```
-Username: admin
-Password: admin123
-Email: admin@karat.com
-Role: OWNER
-Company: Empresa Demo (ID: 1)
+Username: superadmin
+Password: SuperAdmin2024!
+Email: superadmin@karat.com
+Role: SUPERUSER
+Company: Ninguna (acceso a TODAS las empresas)
 ```
 
-Usa estas credenciales para hacer login y consumir la API.
+**El SUPERADMIN puede:**
+
+- ✅ Crear empresas
+- ✅ Crear usuarios de cualquier tipo (OWNER, ADMIN, EMPLOYEE)
+- ✅ Ver y modificar datos de cualquier empresa
+- ✅ Gestionar planes de suscripción
+- ✅ Acceso total al sistema
+
+Usa estas credenciales para hacer login y crear tu primera empresa + usuarios.
 
 ---
 
@@ -68,20 +76,20 @@ Usa estas credenciales para hacer login y consumir la API.
 ### **Ejemplo con Fetch (JavaScript/React):**
 
 ```javascript
-const API_URL = 'http://localhost:8000';
+const API_URL = "http://localhost:8000";
 
 // 1. Login
 async function login(username, password) {
   const formData = new URLSearchParams();
-  formData.append('username', username);
-  formData.append('password', password);
-  
+  formData.append("username", username);
+  formData.append("password", password);
+
   const response = await fetch(`${API_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: formData
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: formData,
   });
-  
+
   const data = await response.json();
   return data.access_token;
 }
@@ -91,15 +99,15 @@ async function getDailyReport(companyId, token) {
   const response = await fetch(
     `${API_URL}/companies/${companyId}/reports/daily`,
     {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     }
   );
-  
+
   return await response.json();
 }
 
 // 3. Ejemplo de uso
-const token = await login('usuario', 'contraseña');
+const token = await login("usuario", "contraseña");
 const report = await getDailyReport(1, token);
 console.log(report);
 ```
@@ -107,15 +115,15 @@ console.log(report);
 ### **Ejemplo con Axios:**
 
 ```javascript
-import axios from 'axios';
+import axios from "axios";
 
 const api = axios.create({
-  baseURL: 'http://localhost:8000'
+  baseURL: "http://localhost:8000",
 });
 
 // Interceptor para agregar el token automáticamente
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token');
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -123,15 +131,15 @@ api.interceptors.request.use(config => {
 });
 
 // Uso
-const { data } = await api.post('/auth/login', {
-  username: 'user',
-  password: 'pass'
+const { data } = await api.post("/auth/login", {
+  username: "user",
+  password: "pass",
 });
 
-localStorage.setItem('token', data.access_token);
+localStorage.setItem("token", data.access_token);
 
 // Ahora todas las llamadas llevarán el token automáticamente
-const report = await api.get('/companies/1/reports/daily');
+const report = await api.get("/companies/1/reports/daily");
 ```
 
 ---
@@ -139,27 +147,33 @@ const report = await api.get('/companies/1/reports/daily');
 ## 🛠️ Comandos Útiles
 
 ### **Ver logs del backend:**
+
 ```bash
 docker-compose -f docker-compose.frontend.yml logs -f api
 ```
 
 ### **Reiniciar el backend:**
+
 ```bash
 docker-compose -f docker-compose.frontend.yml restart api
 ```
 
 ### **Ver qué está corriendo:**
+
 ```bash
 docker-compose -f docker-compose.frontend.yml ps
 ```
 
 ### **Conectar a la base de datos (opcional):**
+
 ```bash
 docker-compose -f docker-compose.frontend.yml exec postgres psql -U karat_user -d karat_db
 ```
 
 ### **Actualizar a nueva versión del backend:**
+
 Cuando Ricardo suba cambios:
+
 ```bash
 docker-compose -f docker-compose.frontend.yml pull
 docker-compose -f docker-compose.frontend.yml up -d --force-recreate
@@ -167,60 +181,92 @@ docker-compose -f docker-compose.frontend.yml up -d --force-recreate
 
 ---
 
-## 🔑 Usuarios de Prueba
+## 🏢 Crear tu Primera Empresa y Usuarios
 
-Después de inicializar datos, puedes crear usuarios desde:
-- **Swagger UI:** http://localhost:8000/docs
-- **Endpoint:** `POST /auth/register`
+Después del primer login con el SUPERADMIN, sigue estos pasos:
 
-O usar estos endpoints para testing:
+### **1. Crear una Empresa:**
 
 ```javascript
-// Registro
-POST http://localhost:8000/auth/register
+POST http://localhost:8000/companies/
 {
-  "username": "testuser",
-  "email": "test@example.com",
-  "nombre": "Test",
-  "apellido": "User",
-  "password": "test123"
+  "name": "Mi Empresa",
+  "description": "Descripción de mi empresa",
+  "email": "contacto@miempresa.com",
+  "phone": "+58412000000",
+  "address": "Dirección de la empresa",
+  "subscription_plan_id": 1  // 1=FREE, 2=ESENCIAL, 3=PRO
 }
-
-// Login
-POST http://localhost:8000/auth/login
-username=testuser&password=test123
 ```
+
+### **2. Crear un Usuario OWNER para esa Empresa:**
+
+```javascript
+POST http://localhost:8000/users/
+{
+  "username": "owner1",
+  "email": "owner@miempresa.com",
+  "nombre": "Juan",
+  "apellido": "Pérez",
+  "password": "pass123",
+  "company_id": 1,  // ID de la empresa creada
+  "role": "OWNER"
+}
+```
+
+### **3. Crear Usuarios ADMIN o EMPLOYEE:**
+
+```javascript
+POST http://localhost:8000/users/
+{
+  "username": "empleado1",
+  "email": "empleado@miempresa.com",
+  "nombre": "María",
+  "apellido": "García",
+  "password": "pass123",
+  "company_id": 1,
+  "role": "EMPLOYEE"  // o "ADMIN"
+}
+```
+
+**Nota:** Usa **Swagger UI** (http://localhost:8000/docs) para hacer esto visualmente.
 
 ---
 
 ## 📊 Endpoints Principales
 
 ### **Autenticación:**
+
 - `POST /auth/register` - Registrar usuario
 - `POST /auth/login` - Iniciar sesión
 - `GET /auth/me` - Usuario actual (requiere token)
 
 ### **Empresas:**
+
 - `GET /companies/` - Listar empresas
 - `POST /companies/` - Crear empresa
 - `GET /companies/{id}` - Obtener empresa
 
 ### **Productos:**
+
 - `GET /products/` - Catálogo de productos
 - `GET /companies/{id}/products` - Productos de empresa
 
 ### **Clientes:**
+
 - `GET /customers/` - Catálogo de clientes
 - `POST /customers/` - Crear cliente
 - `GET /companies/{id}/customers` - Clientes de empresa
 
 ### **Ventas:**
+
 - `POST /companies/{id}/sales` - Crear venta
 - `GET /companies/{id}/sales` - Listar ventas
 - `POST /companies/{id}/sales/{id}/items` - Agregar producto
 - `POST /companies/{id}/sales/{id}/complete` - Completar venta
 
 ### **Reportes:**
+
 - `GET /companies/{id}/reports/daily` - Reporte diario
 - `GET /companies/{id}/reports/dashboard` - Dashboard
 - `GET /companies/{id}/reports/products` - Top productos
@@ -275,11 +321,13 @@ docker-compose -f docker-compose.frontend.yml up -d
 ## 💡 Tips
 
 1. **Swagger UI** (http://localhost:8000/docs) es tu mejor amigo para:
+
    - Ver todos los endpoints
    - Probar la API directamente
    - Ver ejemplos de request/response
 
 2. **Los logs** son útiles para debug:
+
    ```bash
    docker-compose -f docker-compose.frontend.yml logs -f api
    ```
@@ -297,4 +345,3 @@ docker-compose -f docker-compose.frontend.yml up -d
 ---
 
 **¡Listo para desarrollar el frontend! 🎨✨**
-

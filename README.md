@@ -5,11 +5,12 @@ API desarrollada con FastAPI para el proyecto Karat. Sistema de gestión de empr
 ## 🚀 Características
 
 - ✅ Autenticación JWT completa
-- ✅ Sistema de roles (Owner, Admin, Employee)
+- ✅ Sistema de roles jerárquico (SUPERUSER, Owner, Admin, Employee)
+- ✅ Multi-tenancy con aislamiento de datos por empresa
 - ✅ CRUD de Usuarios, Empresas y Planes de Suscripción
 - ✅ Protección de rutas por permisos
 - ✅ Validaciones y manejo de errores
-- ✅ Base de datos SQLite (migrable a PostgreSQL)
+- ✅ Base de datos PostgreSQL con Docker
 - ✅ Migraciones con Alembic
 - ✅ Documentación interactiva con Swagger
 
@@ -57,9 +58,10 @@ docker-compose up -d
 # Ver logs
 docker-compose logs -f api
 
-# Inicializar datos
+# Inicializar datos (se ejecutan automáticamente al iniciar)
 docker-compose exec api python scripts/init_countries.py
 docker-compose exec api python scripts/init_subscription_plans.py
+docker-compose exec api python scripts/init_superadmin.py
 ```
 
 La API estará disponible en: http://localhost:8000
@@ -90,6 +92,7 @@ make help      # Ver todos los comandos
 - 🚀 **[Inicio Rápido](docs/QUICKSTART.md)** - Guía rápida para empezar
 - 🐳 **[Guía de Docker](docs/DOCKER_GUIDE.md)** - Dockerización y deployment
 - 🔐 **[Autenticación](docs/AUTH_DOCUMENTATION.md)** - Documentación completa de JWT
+- 🔑 **[Roles y Permisos](docs/ROLES_Y_PERMISOS.md)** - Sistema de autorización y SUPERUSER
 - 📋 **[Endpoints de API](docs/API_ENDPOINTS.md)** - Lista completa de endpoints
 - 👥 **[Sistema de Clientes](docs/CUSTOMERS_DOCUMENTATION.md)** - Gestión de clientes
 - 💳 **[Sistema de Ventas](docs/SALES_DOCUMENTATION.md)** - Transacciones y carrito

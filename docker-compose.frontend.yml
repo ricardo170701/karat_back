@@ -52,8 +52,8 @@ services:
         python scripts/init_countries.py || echo 'Países ya inicializados' &&
         echo '📋 Inicializando planes...' &&
         python scripts/init_subscription_plans.py || echo 'Planes ya inicializados' &&
-        echo '👤 Creando usuario admin...' &&
-        python scripts/init_default_user.py || echo 'Usuario ya existe' &&
+        echo '🔑 Creando SUPERADMIN...' &&
+        python scripts/init_superadmin.py || echo 'SUPERADMIN ya existe' &&
         echo '🚀 Iniciando servidor...' &&
         uvicorn app.main:app --host 0.0.0.0 --port 8000
       "
