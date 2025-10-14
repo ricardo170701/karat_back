@@ -12,9 +12,9 @@ import crud_products
 import crud_customers
 import crud_sales
 import crud_reports
-import auth
-from database import engine, get_db
-from config import ACCESS_TOKEN_EXPIRE_MINUTES
+from app.core import auth
+from app.core.database import engine, get_db
+from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES
 
 # Crear las tablas en la base de datos
 models.Base.metadata.create_all(bind=engine)

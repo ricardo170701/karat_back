@@ -3,7 +3,7 @@ Script para inicializar catálogo de países y tipos de documento
 Ejecutar con: python init_countries.py
 """
 
-from database import SessionLocal
+from app.core.database import SessionLocal
 from models import Country, DocumentType
 
 

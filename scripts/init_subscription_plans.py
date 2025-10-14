@@ -4,7 +4,7 @@ Script para inicializar los planes de suscripción por defecto
 """
 
 from sqlalchemy.orm import Session
-from database import SessionLocal, engine
+from app.core.database import SessionLocal, engine
 from models import Base, SubscriptionPlan, PlanFeature, PlanType
 from crud_companies import create_subscription_plan
 from schemas import SubscriptionPlanCreate, PlanFeatureCreate

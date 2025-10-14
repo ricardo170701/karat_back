@@ -15,7 +15,7 @@ sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 load_dotenv()
 
 # Importar nuestros modelos
-from database import Base
+from app.core.database import Base
 from models import User
 
 # this is the Alembic Config object, which provides
