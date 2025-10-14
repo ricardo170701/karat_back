@@ -40,12 +40,13 @@ shell: ## Entrar al contenedor de la API
 db-shell: ## Entrar a PostgreSQL
 	docker-compose exec postgres psql -U karat_user -d karat_db
 
-init: ## Inicializar todos los datos (países, planes, superadmin, empresas demo)
+init: ## Inicializar todos los datos (países, planes, superadmin, empresas, clientes demo)
 	@echo "Inicializando todos los datos..."
 	docker-compose exec api python scripts/init_countries.py
 	docker-compose exec api python scripts/init_subscription_plans.py
 	docker-compose exec api python scripts/init_superadmin.py
 	docker-compose exec api python scripts/init_demo_companies.py
+	docker-compose exec api python scripts/init_demo_customers.py
 	@echo "✅ Todos los datos inicializados"
 
 init-basic: ## Inicializar solo datos básicos (países y planes)

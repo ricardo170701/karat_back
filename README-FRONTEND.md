@@ -31,6 +31,7 @@ docker-compose -f docker-compose.frontend.yml logs -f api
 - ✅ 3 planes de suscripción
 - ✅ SUPERADMIN con acceso total al sistema
 - ✅ 5 empresas demo con diferentes características
+- ✅ 20 clientes demo de diferentes países
 
 ### **Días siguientes:**
 
