@@ -48,13 +48,37 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 
 ## 🏃 Ejecución
 
-Para ejecutar el servidor de desarrollo:
+### Opción 1: Con Docker (Recomendado) 🐳
+
+```bash
+# Iniciar servicios (API + PostgreSQL)
+docker-compose up -d
+
+# Ver logs
+docker-compose logs -f api
+
+# Inicializar datos
+docker-compose exec api python scripts/init_countries.py
+docker-compose exec api python scripts/init_subscription_plans.py
+```
+
+La API estará disponible en: http://localhost:8000
+
+### Opción 2: Desarrollo Local (sin Docker)
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-La API estará disponible en: http://localhost:8000
+### Opción 3: Usando Makefile (más fácil)
+
+```bash
+make up        # Iniciar servicios
+make logs      # Ver logs
+make init      # Inicializar datos
+make down      # Detener servicios
+make help      # Ver todos los comandos
+```
 
 ## 📚 Documentación
 
@@ -64,6 +88,7 @@ La API estará disponible en: http://localhost:8000
 ### 📁 Documentación Detallada (carpeta `docs/`)
 
 - 🚀 **[Inicio Rápido](docs/QUICKSTART.md)** - Guía rápida para empezar
+- 🐳 **[Guía de Docker](docs/DOCKER_GUIDE.md)** - Dockerización y deployment
 - 🔐 **[Autenticación](docs/AUTH_DOCUMENTATION.md)** - Documentación completa de JWT
 - 📋 **[Endpoints de API](docs/API_ENDPOINTS.md)** - Lista completa de endpoints
 - 👥 **[Sistema de Clientes](docs/CUSTOMERS_DOCUMENTATION.md)** - Gestión de clientes
@@ -71,6 +96,7 @@ La API estará disponible en: http://localhost:8000
 - 📊 **[Sistema de Reportes](docs/REPORTS_DOCUMENTATION.md)** - Reportes y estadísticas
 - 🌍 **[Documentos Internacionales](docs/INTERNATIONAL_DOCUMENTS.md)** - Sistema de identificación
 - 🗄️ **[PostgreSQL Setup](docs/POSTGRESQL_SETUP.md)** - Configuración de base de datos
+- 📁 **[Estructura del Proyecto](docs/PROJECT_STRUCTURE.md)** - Organización del código
 - ✅ **[System Checklist](docs/SYSTEM_CHECKLIST.md)** - Estado del proyecto (50% completado)
 
 ## 🔐 Autenticación

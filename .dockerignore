@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+
+# Database
+*.db
+*.db-journal
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Tests
+tests/
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Alembic (no necesitamos versiones en la imagen)
+alembic/versions/__pycache__/
+
+# Otros
+.DS_Store
+Thumbs.db
+karat.db
+

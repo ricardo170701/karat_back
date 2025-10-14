@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: karat_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-karat_db}
+      POSTGRES_USER: ${DATABASE_USER:-karat_user}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-karat_password}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-karat_user} -d ${DATABASE_NAME:-karat_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - karat_network
+
+  # Karat API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: karat_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${DATABASE_USER:-karat_user}:${DATABASE_PASSWORD:-karat_password}@postgres:5432/${DATABASE_NAME:-karat_db}
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key-change-in-production}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app:ro  # Solo lectura para producción
+      - ./alembic:/app/alembic:ro
+    networks:
+      - karat_network
+    command: >
+      sh -c "
+        echo 'Esperando a PostgreSQL...' &&
+        sleep 5 &&
+        echo 'Aplicando migraciones...' &&
+        alembic upgrade head || echo 'Migraciones fallidas (continuar de todos modos)' &&
+        echo 'Iniciando servidor...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000
+      "
+
+  # PgAdmin (Opcional - para administrar la BD)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: karat_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@karat.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    depends_on:
+      - postgres
+    networks:
+      - karat_network
+    profiles:
+      - dev  # Solo se ejecuta con: docker-compose --profile dev up
+
+# Volúmenes persistentes
+volumes:
+  postgres_data:
+    driver: local
+
+# Red interna
+networks:
+  karat_network:
+    driver: bridge
+
