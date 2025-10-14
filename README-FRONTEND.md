@@ -7,7 +7,7 @@
 
 ---
 
-## ⚡ Inicio Rápido (3 Comandos)
+## ⚡ Inicio Rápido (2 Comandos)
 
 ### **Primera vez:**
 
@@ -16,12 +16,20 @@
 docker-compose -f docker-compose.frontend.yml pull
 
 # 2. Iniciar servicios (API + Base de Datos)
+# Se inicializa TODO automáticamente (países, planes, usuario admin)
 docker-compose -f docker-compose.frontend.yml up -d
 
-# 3. Esperar 30 segundos y luego inicializar datos:
-docker-compose -f docker-compose.frontend.yml exec api python scripts/init_countries.py
-docker-compose -f docker-compose.frontend.yml exec api python scripts/init_subscription_plans.py
+# 3. Esperar ~60 segundos para que inicialice todo
+# Ver logs para confirmar:
+docker-compose -f docker-compose.frontend.yml logs -f api
 ```
+
+**¡Eso es todo!** La primera vez tarda ~60 segundos porque inicializa:
+- ✅ Migraciones de base de datos
+- ✅ 10 países con tipos de documento
+- ✅ 3 planes de suscripción
+- ✅ Usuario admin por defecto
+- ✅ Empresa demo
 
 ### **Días siguientes:**
 
@@ -40,6 +48,18 @@ docker-compose -f docker-compose.frontend.yml down
 - **API:** http://localhost:8000
 - **Documentación Interactiva (Swagger):** http://localhost:8000/docs
 - **Documentación Alternativa (ReDoc):** http://localhost:8000/redoc
+
+### **🔑 Credenciales por Defecto:**
+
+```
+Username: admin
+Password: admin123
+Email: admin@karat.com
+Role: OWNER
+Company: Empresa Demo (ID: 1)
+```
+
+Usa estas credenciales para hacer login y consumir la API.
 
 ---
 

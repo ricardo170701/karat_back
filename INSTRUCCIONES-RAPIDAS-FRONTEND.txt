@@ -15,12 +15,15 @@ SETUP (PRIMERA VEZ):
      docker-compose -f docker-compose.frontend.yml pull
      docker-compose -f docker-compose.frontend.yml up -d
   
-  3. Esperar 30 segundos e inicializar datos:
+  3. Esperar ~60 segundos (se inicializa TODO automáticamente)
      
-     docker-compose -f docker-compose.frontend.yml exec api python scripts/init_countries.py
-     docker-compose -f docker-compose.frontend.yml exec api python scripts/init_subscription_plans.py
+     Ver logs: docker-compose -f docker-compose.frontend.yml logs -f api
 
-LISTO! 
+LISTO!
+
+CREDENCIALES POR DEFECTO:
+  Username: admin
+  Password: admin123 
   
   API: http://localhost:8000
   Docs: http://localhost:8000/docs

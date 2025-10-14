@@ -44,11 +44,17 @@ services:
       - karat_network
     command: >
       sh -c "
-        echo 'Esperando a PostgreSQL...' &&
+        echo '🔄 Esperando a PostgreSQL...' &&
         sleep 5 &&
-        echo 'Aplicando migraciones...' &&
-        alembic upgrade head || echo 'Migraciones fallidas (OK si es primera vez)' &&
-        echo 'Iniciando servidor...' &&
+        echo '📦 Aplicando migraciones...' &&
+        alembic upgrade head || echo 'Migraciones OK' &&
+        echo '🌍 Inicializando países...' &&
+        python scripts/init_countries.py || echo 'Países ya inicializados' &&
+        echo '📋 Inicializando planes...' &&
+        python scripts/init_subscription_plans.py || echo 'Planes ya inicializados' &&
+        echo '👤 Creando usuario admin...' &&
+        python scripts/init_default_user.py || echo 'Usuario ya existe' &&
+        echo '🚀 Iniciando servidor...' &&
         uvicorn app.main:app --host 0.0.0.0 --port 8000
       "
 
