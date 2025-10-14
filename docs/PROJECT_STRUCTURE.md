@@ -21,8 +21,13 @@ karat_back/
 │   │   └── database.py          # Conexión a PostgreSQL
 │   │
 │   ├── models/                  # 🗄️ Modelos de BD (SQLAlchemy)
-│   │   ├── __init__.py
-│   │   └── models.py            # Todos los modelos
+│   │   ├── __init__.py         # Exporta todos los modelos
+│   │   ├── base.py             # Base y enums compartidos
+│   │   ├── user.py             # Modelo de usuarios
+│   │   ├── company.py          # Empresa y suscripciones
+│   │   ├── product.py          # Productos y catálogo
+│   │   ├── customer.py         # Clientes y países
+│   │   └── sale.py             # Ventas y transacciones
 │   │
 │   ├── schemas/                 # ✅ Validaciones (Pydantic)
 │   │   ├── __init__.py
