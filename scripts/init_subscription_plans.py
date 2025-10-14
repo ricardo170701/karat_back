@@ -3,6 +3,12 @@
 Script para inicializar los planes de suscripción por defecto
 """
 
+import sys
+import os
+
+# Agregar el directorio raíz al PYTHONPATH para importar app
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, engine
 from app.models import Base, SubscriptionPlan, PlanFeature, PlanType

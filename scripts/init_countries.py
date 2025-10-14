@@ -3,6 +3,12 @@ Script para inicializar catálogo de países y tipos de documento
 Ejecutar con: python init_countries.py
 """
 
+import sys
+import os
+
+# Agregar el directorio raíz al PYTHONPATH para importar app
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from app.core.database import SessionLocal
 from app.models import Country, DocumentType
 
@@ -12,7 +18,7 @@ def init_countries():
     db = SessionLocal()
 
     try:
-        print("🌎 Inicializando catálogo de países y tipos de documento...")
+        print("Inicializando catalogo de paises y tipos de documento...")
         print("=" * 70)
 
         countries_data = [
@@ -283,7 +289,7 @@ def init_countries():
 
             if existing_country:
                 print(
-                    f"⚠️  País {country_data['name']} ({country_data['code']}) ya existe"
+                    f"ATENCION: Pais {country_data['name']} ({country_data['code']}) ya existe"
                 )
                 continue
 
@@ -299,7 +305,7 @@ def init_countries():
             created_countries += 1
 
             print(
-                f"✅ País creado: {country.name} ({country.code}) {country.phone_code}"
+                f"[OK] Pais creado: {country.name} ({country.code}) {country.phone_code}"
             )
 
             # Crear tipos de documento
@@ -321,16 +327,16 @@ def init_countries():
         db.commit()
 
         print("=" * 70)
-        print(f"\n🎉 Inicialización completada!")
-        print(f"   ✅ Países creados: {created_countries}")
-        print(f"   ✅ Tipos de documento creados: {created_doc_types}")
-        print(f"\n📋 Países disponibles:")
-        print(f"   🇻🇪 Venezuela, 🇨🇴 Colombia, 🇦🇷 Argentina, 🇲🇽 México")
-        print(f"   🇨🇱 Chile, 🇵🇪 Perú, 🇺🇸 USA, 🇪🇸 España, 🇧🇷 Brasil, 🇪🇨 Ecuador")
+        print(f"\nInicializacion completada!")
+        print(f"   [OK] Paises creados: {created_countries}")
+        print(f"   [OK] Tipos de documento creados: {created_doc_types}")
+        print(f"\nPaises disponibles:")
+        print(f"   Venezuela, Colombia, Argentina, Mexico")
+        print(f"   Chile, Peru, USA, España, Brasil, Ecuador")
         print("\n" + "=" * 70)
 
     except Exception as e:
-        print(f"\n❌ Error durante la inicialización: {e}")
+        print(f"\nERROR durante la inicializacion: {e}")
         db.rollback()
         raise
     finally:
