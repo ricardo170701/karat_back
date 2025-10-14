@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from models import Sale, SaleItem, SaleStatus, CompanyProduct, CompanyCustomer
+from app.models import Sale, SaleItem, SaleStatus, CompanyProduct, CompanyCustomer
 from schemas import (
     SaleCreate,
     SaleUpdate,

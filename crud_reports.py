@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func, and_, extract
-from models import (
+from app.models import (
     Sale,
     SaleItem,
     CompanyProduct,

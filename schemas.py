@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr
 from datetime import datetime
 from typing import Optional, List
-from models import UserRole, PlanType, SaleStatus, PaymentMethod
+from app.models import UserRole, PlanType, SaleStatus, PaymentMethod
 
 # ========== ESQUEMAS DE AUTENTICACIÓN ==========
 

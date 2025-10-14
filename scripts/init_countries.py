@@ -4,7 +4,7 @@ Ejecutar con: python init_countries.py
 """
 
 from app.core.database import SessionLocal
-from models import Country, DocumentType
+from app.models import Country, DocumentType
 
 
 def init_countries():
