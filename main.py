@@ -6,12 +6,12 @@ from typing import List, Optional
 from datetime import timedelta
 from app import models
 import schemas
-import crud
-import crud_companies
-import crud_products
-import crud_customers
-import crud_sales
-import crud_reports
+from app.crud import crud_base as crud
+from app.crud import crud_companies
+from app.crud import crud_products
+from app.crud import crud_customers
+from app.crud import crud_sales
+from app.crud import crud_reports
 from app.core import auth
 from app.core.database import engine, get_db
 from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES

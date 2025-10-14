@@ -10,8 +10,8 @@ from schemas import (
 )
 from typing import List, Optional
 from datetime import datetime
-from crud_products import update_company_product_stock
-from crud_customers import update_customer_stats
+from app.crud.crud_products import update_company_product_stock
+from app.crud.crud_customers import update_customer_stats
 
 
 # ========== OPERACIONES CRUD PARA VENTAS ==========

@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.core.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
 from app.core.database import get_db
-import crud
+from app.crud import crud_base as crud
 from app import models
 
 # Configurar OAuth2 con el esquema de password bearer
