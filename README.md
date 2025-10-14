@@ -51,7 +51,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 Para ejecutar el servidor de desarrollo:
 
 ```bash
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
 La API estará disponible en: http://localhost:8000
