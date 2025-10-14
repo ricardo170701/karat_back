@@ -62,6 +62,7 @@ docker-compose logs -f api
 docker-compose exec api python scripts/init_countries.py
 docker-compose exec api python scripts/init_subscription_plans.py
 docker-compose exec api python scripts/init_superadmin.py
+docker-compose exec api python scripts/init_demo_companies.py
 ```
 
 La API estará disponible en: http://localhost:8000
@@ -75,11 +76,12 @@ uvicorn app.main:app --reload
 ### Opción 3: Usando Makefile (más fácil)
 
 ```bash
-make up        # Iniciar servicios
-make logs      # Ver logs
-make init      # Inicializar datos
-make down      # Detener servicios
-make help      # Ver todos los comandos
+make up          # Iniciar servicios
+make logs        # Ver logs
+make init        # Inicializar TODOS los datos (países, planes, superadmin, empresas demo)
+make init-basic  # Inicializar solo datos básicos (países y planes)
+make down        # Detener servicios
+make help        # Ver todos los comandos
 ```
 
 ## 📚 Documentación

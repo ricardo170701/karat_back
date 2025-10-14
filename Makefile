@@ -40,11 +40,19 @@ shell: ## Entrar al contenedor de la API
 db-shell: ## Entrar a PostgreSQL
 	docker-compose exec postgres psql -U karat_user -d karat_db
 
-init: ## Inicializar datos (países y planes)
-	@echo "Inicializando datos..."
+init: ## Inicializar todos los datos (países, planes, superadmin, empresas demo)
+	@echo "Inicializando todos los datos..."
 	docker-compose exec api python scripts/init_countries.py
 	docker-compose exec api python scripts/init_subscription_plans.py
-	@echo "✅ Datos inicializados"
+	docker-compose exec api python scripts/init_superadmin.py
+	docker-compose exec api python scripts/init_demo_companies.py
+	@echo "✅ Todos los datos inicializados"
+
+init-basic: ## Inicializar solo datos básicos (países y planes)
+	@echo "Inicializando datos básicos..."
+	docker-compose exec api python scripts/init_countries.py
+	docker-compose exec api python scripts/init_subscription_plans.py
+	@echo "✅ Datos básicos inicializados"
 
 migrate: ## Aplicar migraciones de Alembic
 	docker-compose exec api alembic upgrade head

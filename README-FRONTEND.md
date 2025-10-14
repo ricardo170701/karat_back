@@ -30,6 +30,7 @@ docker-compose -f docker-compose.frontend.yml logs -f api
 - ✅ 10 países con tipos de documento
 - ✅ 3 planes de suscripción
 - ✅ SUPERADMIN con acceso total al sistema
+- ✅ 5 empresas demo con diferentes características
 
 ### **Días siguientes:**
 
@@ -230,6 +231,22 @@ POST http://localhost:8000/users/
 ```
 
 **Nota:** Usa **Swagger UI** (http://localhost:8000/docs) para hacer esto visualmente.
+
+---
+
+## 🏢 Empresas Demo Disponibles
+
+El sistema crea automáticamente 5 empresas de prueba:
+
+| ID  | Empresa                   | Sector           | Plan     |
+| --- | ------------------------- | ---------------- | -------- |
+| 2   | Arepera La Catira         | Restaurante      | FREE     |
+| 3   | TechStore Venezuela       | Tecnología       | ESENCIAL |
+| 4   | Farmacia Salud Total      | Salud / Farmacia | PRO      |
+| 5   | Boutique Elegancia        | Moda / Retail    | ESENCIAL |
+| 6   | AutoRepuestos El Mecánico | Automotriz       | FREE     |
+
+Puedes usar estas empresas para pruebas creando usuarios para cada una con el SUPERADMIN.
 
 ---
 

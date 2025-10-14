@@ -51,6 +51,11 @@ services:
         sleep 5 &&
         echo 'Aplicando migraciones...' &&
         alembic upgrade head || echo 'Migraciones fallidas (continuar de todos modos)' &&
+        echo 'Inicializando datos...' &&
+        python scripts/init_countries.py || echo 'Paises ya inicializados' &&
+        python scripts/init_subscription_plans.py || echo 'Planes ya inicializados' &&
+        python scripts/init_superadmin.py || echo 'SUPERADMIN ya existe' &&
+        python scripts/init_demo_companies.py || echo 'Empresas demo ya existen' &&
         echo 'Iniciando servidor...' &&
         uvicorn app.main:app --host 0.0.0.0 --port 8000
       "
