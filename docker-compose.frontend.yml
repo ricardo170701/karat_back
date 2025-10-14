@@ -1,0 +1,64 @@
+version: '3.8'
+
+# Docker Compose para Frontend Developer
+# Solo necesita este archivo para correr el backend completo
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: karat_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: karat_db
+      POSTGRES_USER: karat_user
+      POSTGRES_PASSWORD: karat_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U karat_user -d karat_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - karat_network
+
+  # Karat API Backend (imagen pre-construida de Docker Hub)
+  api:
+    image: ricardo170701/karat-api:latest
+    container_name: karat_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://karat_user:karat_password@postgres:5432/karat_db
+      SECRET_KEY: dev-secret-key-change-in-production
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - karat_network
+    command: >
+      sh -c "
+        echo 'Esperando a PostgreSQL...' &&
+        sleep 5 &&
+        echo 'Aplicando migraciones...' &&
+        alembic upgrade head || echo 'Migraciones fallidas (OK si es primera vez)' &&
+        echo 'Iniciando servidor...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000
+      "
+
+# Volúmenes persistentes
+volumes:
+  postgres_data:
+    driver: local
+
+# Red interna
+networks:
+  karat_network:
+    driver: bridge
+

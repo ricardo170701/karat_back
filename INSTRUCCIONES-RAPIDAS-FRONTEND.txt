@@ -1,0 +1,80 @@
+═══════════════════════════════════════════════════════════
+  KARAT API - BACKEND PARA FRONTEND DEVELOPER
+═══════════════════════════════════════════════════════════
+
+REQUISITOS:
+  - Docker Desktop instalado
+    https://www.docker.com/products/docker-desktop
+
+SETUP (PRIMERA VEZ):
+  
+  1. Guardar el archivo "docker-compose.frontend.yml" en tu laptop
+  
+  2. Abrir terminal en esa carpeta y ejecutar:
+     
+     docker-compose -f docker-compose.frontend.yml pull
+     docker-compose -f docker-compose.frontend.yml up -d
+  
+  3. Esperar 30 segundos e inicializar datos:
+     
+     docker-compose -f docker-compose.frontend.yml exec api python scripts/init_countries.py
+     docker-compose -f docker-compose.frontend.yml exec api python scripts/init_subscription_plans.py
+
+LISTO! 
+  
+  API: http://localhost:8000
+  Docs: http://localhost:8000/docs
+
+═══════════════════════════════════════════════════════════
+
+USO DIARIO:
+
+  Iniciar:  docker-compose -f docker-compose.frontend.yml up -d
+  Detener:  docker-compose -f docker-compose.frontend.yml down
+  Logs:     docker-compose -f docker-compose.frontend.yml logs -f api
+
+═══════════════════════════════════════════════════════════
+
+ACTUALIZAR BACKEND:
+
+  Cuando Ricardo suba cambios:
+  
+  docker-compose -f docker-compose.frontend.yml pull
+  docker-compose -f docker-compose.frontend.yml up -d --force-recreate
+
+═══════════════════════════════════════════════════════════
+
+ENDPOINTS PRINCIPALES:
+
+  Auth:
+    POST /auth/register - Registrar usuario
+    POST /auth/login - Login (devuelve token)
+    GET /auth/me - Usuario actual
+  
+  Empresas:
+    GET /companies/ - Listar empresas
+    POST /companies/ - Crear empresa
+  
+  Productos:
+    GET /products/ - Catálogo de productos
+    GET /companies/{id}/products - Productos de empresa
+  
+  Ventas:
+    POST /companies/{id}/sales - Crear venta
+    POST /companies/{id}/sales/{id}/complete - Completar venta
+  
+  Reportes:
+    GET /companies/{id}/reports/daily - Reporte diario
+    GET /companies/{id}/reports/dashboard - Dashboard
+
+  Ver TODOS en: http://localhost:8000/docs
+
+═══════════════════════════════════════════════════════════
+
+SOPORTE:
+  - Docs: http://localhost:8000/docs
+  - Contacto: Ricardo Mardelli
+  - Imagen: https://hub.docker.com/r/ricardo170701/karat-api
+
+═══════════════════════════════════════════════════════════
+
