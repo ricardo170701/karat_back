@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import timedelta
 from app import models
-import schemas
+from app import schemas
 from app.crud import crud_base as crud
 from app.crud import crud_companies
 from app.crud import crud_products

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal, engine
 from app.models import Base, SubscriptionPlan, PlanFeature, PlanType
 from app.crud.crud_companies import create_subscription_plan
-from schemas import SubscriptionPlanCreate, PlanFeatureCreate
+from app.schemas import SubscriptionPlanCreate, PlanFeatureCreate
 
 
 def create_default_plans():

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models import Company, SubscriptionPlan, PlanFeature, User
-from schemas import (
+from app.schemas import (
     CompanyCreate,
     CompanyUpdate,
     SubscriptionPlanCreate,

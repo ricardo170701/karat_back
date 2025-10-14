@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models import Product, CompanyProduct
-from schemas import (
+from app.schemas import (
     ProductCreate,
     ProductUpdate,
     CompanyProductCreate,

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models import User
-from schemas import UserCreate, UserUpdate
+from app.schemas import UserCreate, UserUpdate
 from typing import List, Optional
 from passlib.context import CryptContext
 

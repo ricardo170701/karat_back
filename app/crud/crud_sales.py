@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.models import Sale, SaleItem, SaleStatus, CompanyProduct, CompanyCustomer
-from schemas import (
+from app.schemas import (
     SaleCreate,
     SaleUpdate,
     SaleItemCreate,

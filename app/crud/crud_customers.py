@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models import Customer, CompanyCustomer, Country, DocumentType
-from schemas import (
+from app.schemas import (
     CustomerCreate,
     CustomerUpdate,
     CompanyCustomerCreate,
